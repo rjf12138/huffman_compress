@@ -1,7 +1,7 @@
 {
   "name": "huffman_compress",
-  "version": "0.1.0",
-  "description": "C++ Huffman compression library with a self-contained .rjf archive format",
+  "version": "0.3.0",
+  "description": "Self-contained C++ LZ77 + Huffman compression library (.rjf v2, reads v1)",
   "author": "ruanjian",
   "lib_type": "static",
   "link_libs": [

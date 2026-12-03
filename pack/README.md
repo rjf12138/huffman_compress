@@ -9,8 +9,8 @@
 
 产物：
 
-- `~/.project_manager/repo/huffman_compress-0.1.0.pm`
-- `~/.project_manager/repo/huffman_compress-0.1.0.pm.sha256`
+- `~/.project_manager/repo/huffman_compress-0.3.0.pm`
+- `~/.project_manager/repo/huffman_compress-0.3.0.pm.sha256`
 
 包内结构：
 
@@ -20,8 +20,10 @@ huffman_compress/
 ├── include/huffman.h                    # 对外头文件，安装到 extern_inc/huffman_compress/
 └── lib/
     ├── debug/libhuffman_compress.a      # -g -O0
-    └── release/libhuffman_compress.a    # -O2 -mtune=generic
+    └── release/libhuffman_compress.a    # -O3 -mtune=generic
 ```
+
+库内部实现为自包含的 LZ77 + canonical Huffman；不链接 zlib/zstd 等外部压缩库。
 
 ## 其它项目依赖 huffman_compress
 
@@ -37,7 +39,7 @@ pm deps add huffman_compress -p MyApp
 - 头文件 → `MyApp/extern_inc/huffman_compress/huffman.h`
 - 库文件 → `MyApp/lib/{debug,release}/libhuffman_compress.a`
 - 配置写入：
-  - `dependencies`：`huffman_compress@0.1.0`
+  - `dependencies`：`huffman_compress@0.3.0`
   - `deps.libs`：`["huffman_compress"]`
 
 ## 代码里怎么引用
@@ -47,6 +49,12 @@ pm deps add huffman_compress -p MyApp
 
 huffman::Status st = huffman::compress_file("in.txt", "in.rjf");
 ```
+
+新归档为 v2 格式；库仍能解压旧 v1 `.rjf`。
+
+同时支持文件 API 与 `compress_buffer` / `extract_buffer` 内存 API。
+
+二进制格式细节见 [../doc/format-v2.md](../doc/format-v2.md)。
 
 ## 升级版本
 

@@ -17,7 +17,7 @@ set -e
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 PKG_NAME="huffman_compress"
-PKG_VERSION="0.1.0"
+PKG_VERSION="0.3.0"
 WORK_DIR="$ROOT/pack/build"
 PKG_DIR="$WORK_DIR/$PKG_NAME"
 
@@ -56,7 +56,7 @@ build_lib() {
 build_lib debug "-g -O0 -DDEBUG"
 
 # release: 可移植 flags（不用 -march=native，避免绑定构建机 CPU）
-build_lib release "-O2 -mtune=generic -DNDEBUG"
+build_lib release "-O3 -mtune=generic -DNDEBUG"
 
 echo "==> 拷贝头文件与 manifest"
 cp "$ROOT/inc/huffman.h" "$PKG_DIR/include/"

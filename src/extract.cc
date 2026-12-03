@@ -1,9 +1,23 @@
 #include "head.h"
-#include "bit_operation.h"
+#include "build_tree.h"
 #include "decode.h"
 #include "extract.h"
 #include "file_util.h"
-#include "huffman_format.h"
+
+namespace {
+
+constexpr std::size_t kV1CodeTableBytes = 256 * 4;
+constexpr unsigned int kV1MaxTailBits = 8;
+
+std::uint32_t read_v1_u32_le(const unsigned char in[4])
+{
+    return static_cast<std::uint32_t>(in[0]) |
+           (static_cast<std::uint32_t>(in[1]) << 8) |
+           (static_cast<std::uint32_t>(in[2]) << 16) |
+           (static_cast<std::uint32_t>(in[3]) << 24);
+}
+
+} // namespace
 
 namespace huffman {
 namespace internal {
@@ -27,16 +41,16 @@ Status read_archive_header(RWFile &rwf, unsigned long long file_size, ArchiveHea
             return Status::InvalidFormat;
     }
 
-    const unsigned long long header_size = 1ULL + type_len + format::kCodeTableBytes;
+    const unsigned long long header_size = 1ULL + type_len + kV1CodeTableBytes;
     if (file_size < header_size + 2) // 至少还要有 1 个数据字节 + 1 个尾部标记
         return Status::InvalidFormat;
 
-    unsigned char raw[format::kCodeTableBytes];
+    unsigned char raw[kV1CodeTableBytes];
     if (!rwf.read_specific_byte(raw, static_cast<unsigned int>(sizeof(raw))))
         return Status::InvalidFormat;
 
     for (std::size_t i = 0; i < kAlphabetSize; ++i) {
-        std::uint32_t value = get_u32_le(raw + i * 4);
+        std::uint32_t value = read_v1_u32_le(raw + i * 4);
         header.code_table[i] = static_cast<int>(static_cast<std::int32_t>(value));
     }
 
@@ -45,9 +59,7 @@ Status read_archive_header(RWFile &rwf, unsigned long long file_size, ArchiveHea
     return Status::Ok;
 }
 
-} // namespace internal
-
-Status inspect_archive(const std::string &archive_path, ArchiveInfo &info)
+Status inspect_v1(const std::string &archive_path, ArchiveInfo &info)
 {
     if (archive_path.empty())
         return Status::InvalidArgument;
@@ -67,10 +79,12 @@ Status inspect_archive(const std::string &archive_path, ArchiveInfo &info)
 
     info.file_type = header.file_type;
     info.payload_size = header.payload_size;
+    info.format_version = 1;
+    info.original_size = 0;
     return Status::Ok;
 }
 
-Status extract_file(const std::string &archive_path, const std::string &output_path)
+Status extract_v1(const std::string &archive_path, const std::string &output_path)
 {
     if (archive_path.empty() || output_path.empty())
         return Status::InvalidArgument;
@@ -78,10 +92,28 @@ Status extract_file(const std::string &archive_path, const std::string &output_p
     RWFile rwf;
     if (!rwf.open_read_only(archive_path.c_str()))
         return Status::OpenInputFailed;
-    rwf.rewind_read();
 
     unsigned long long file_size = 0;
     if (!rwf.file_length(file_size))
+        return Status::ReadFailed;
+
+    internal::TempOutput temp(output_path);
+    if (!rwf.open_write_only(temp.path().c_str()))
+        return Status::OpenOutputFailed;
+
+    Status status = extract_v1_stream(rwf, file_size);
+    if (status != Status::Ok)
+        return status;
+    if (!rwf.close_write())
+        return Status::WriteFailed;
+    if (!temp.commit())
+        return Status::WriteFailed;
+    return Status::Ok;
+}
+
+Status extract_v1_stream(RWFile &rwf, unsigned long long file_size)
+{
+    if (!rwf.rewind_read())
         return Status::ReadFailed;
 
     internal::ArchiveHeader header;
@@ -92,10 +124,6 @@ Status extract_file(const std::string &archive_path, const std::string &output_p
     BuildTree bt;
     if (!bt.rebuild(header.code_table, kAlphabetSize))
         return Status::InvalidFormat;
-
-    internal::TempOutput temp(output_path);
-    if (!rwf.open_write_only(temp.path().c_str()))
-        return Status::OpenOutputFailed;
 
     Decode decoder(bt, rwf);
     unsigned char buffer[RWSIZE];
@@ -123,7 +151,7 @@ Status extract_file(const std::string &archive_path, const std::string &output_p
                     return status;
             }
             unsigned int marker = buffer[len - 1];
-            if (marker < 1 || marker > format::kMaxTailBits)
+            if (marker < 1 || marker > kV1MaxTailBits)
                 return Status::InvalidFormat;
             status = decoder.decode(buffer[len - 2], true, marker);
             if (status != Status::Ok)
@@ -143,7 +171,7 @@ Status extract_file(const std::string &archive_path, const std::string &output_p
                 if (status != Status::Ok)
                     return status;
             }
-            if (marker < 1 || marker > format::kMaxTailBits)
+            if (marker < 1 || marker > kV1MaxTailBits)
                 return Status::InvalidFormat;
             status = decoder.decode(buffer[len - 1], true, marker);
             if (status != Status::Ok)
@@ -159,11 +187,8 @@ Status extract_file(const std::string &archive_path, const std::string &output_p
         }
     }
 
-    if (!rwf.close_write())
-        return Status::WriteFailed;
-    if (!temp.commit())
-        return Status::WriteFailed;
     return Status::Ok;
 }
 
+} // namespace internal
 } // namespace huffman
