@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <string>
+#include <vector>
 
 namespace huffman {
 
@@ -59,11 +60,18 @@ Status compress_buffer(const unsigned char *input, std::size_t input_size,
 Status compress_buffer(const std::string &input, std::string &archive,
                        const std::string &file_type = "");
 
+// std::vector<unsigned char> 重载：显式的二进制字节容器。
+Status compress_buffer(const std::vector<unsigned char> &input,
+                       std::vector<unsigned char> &archive,
+                       const std::string &file_type = "");
+
 // 内存数据解压：支持 v2 和旧 v1 归档。
 // 成功时替换 output；失败时 output 保持不变。
 Status extract_buffer(const unsigned char *archive, std::size_t archive_size,
                       std::string &output);
 Status extract_buffer(const std::string &archive, std::string &output);
+Status extract_buffer(const std::vector<unsigned char> &archive,
+                      std::vector<unsigned char> &output);
 
 // 由原文件名推导压缩文件名：替换最后一个扩展名为 .rjf，无扩展名则追加。
 std::string make_archive_path(const std::string &input_path);

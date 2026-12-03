@@ -1,6 +1,6 @@
 {
   "name": "huffman_compress",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "path": "/home/ruanjian/workspace/project/huffman_compress",
   "uuid": "9649817b-6ddc-429b-a1aa-027cada1e64d",
   "build_system": "cmake",

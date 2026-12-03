@@ -580,6 +580,16 @@ TEST(HuffmanCompressTest, BufferRoundTripText)
                                 archive2.size(), output2),
         huffman::Status::Ok));
     EXPECT_TRUE(input == output2);
+
+    // std::vector<unsigned char> 二进制重载
+    std::vector<unsigned char> raw(input.begin(), input.end());
+    std::vector<unsigned char> archive_vec;
+    std::vector<unsigned char> output_vec;
+    ASSERT_TRUE(expect_status(huffman::compress_buffer(raw, archive_vec, "bin"),
+                              huffman::Status::Ok));
+    ASSERT_TRUE(expect_status(huffman::extract_buffer(archive_vec, output_vec),
+                              huffman::Status::Ok));
+    EXPECT_TRUE(raw == output_vec);
 }
 
 TEST(HuffmanCompressTest, BufferBinaryAndRuns)
@@ -604,6 +614,15 @@ TEST(HuffmanCompressTest, BufferBinaryAndRuns)
     EXPECT_LT(archive.size(), 256u);
     ASSERT_TRUE(expect_status(huffman::extract_buffer(archive, output), huffman::Status::Ok));
     EXPECT_TRUE(runs == output);
+
+    // vector 重载 + 随机二进制（含 NUL）
+    std::vector<unsigned char> raw(data.begin(), data.end());
+    std::vector<unsigned char> archive_vec;
+    std::vector<unsigned char> output_vec;
+    ASSERT_TRUE(expect_status(huffman::compress_buffer(raw, archive_vec), huffman::Status::Ok));
+    ASSERT_TRUE(expect_status(huffman::extract_buffer(archive_vec, output_vec),
+                              huffman::Status::Ok));
+    EXPECT_TRUE(raw == output_vec);
 }
 
 TEST(HuffmanCompressTest, BufferFileInterop)
@@ -679,6 +698,13 @@ TEST(HuffmanCompressTest, BufferErrors)
     EXPECT_TRUE(expect_status(huffman::extract_buffer(empty_archive, output),
                               huffman::Status::InvalidFormat));
     EXPECT_EQ("KEEP", output);
+
+    const std::vector<unsigned char> empty_vec;
+    std::vector<unsigned char> vector_archive(5, 0xAA);
+    ASSERT_TRUE(expect_status(huffman::compress_buffer(empty_vec, vector_archive),
+                              huffman::Status::EmptyInput));
+    EXPECT_EQ(5u, vector_archive.size());
+    EXPECT_EQ(0xAA, vector_archive[0]);
 }
 
 

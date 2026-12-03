@@ -4,7 +4,8 @@
 
 | 文件 | 职责 |
 |---|---|
-| `inc/huffman.h` | 唯一对外头文件：Status、compress/extract/inspect、路径辅助 |
+| `inc/huffman.h` | 核心对外头文件：Status、文件/内存 compress/extract/inspect、路径辅助 |
+| `inc/huffman_byte_buffer.h` | 可选适配层：`basic::ByteBuffer` 与内存 API 互转；仅使用该头时需要 pm 包 basic |
 | `src/compress.cc` | 公共 `compress_file` / `compress_buffer` 入口 |
 | `src/v2_common.h/.cc` | v2 常量、距离分档表、CRC32 |
 | `src/v2_codec.h/.cc` | BitWriter/BitReader、canonical Huffman 构建器 `HuffmanCode`、12-bit 快表 `HuffmanDecoder`、码长表序列化 |
@@ -90,10 +91,23 @@ huffman::extract_buffer(archive, output)
 ```
 
 - 文件 API 只是把 `RWFile` 换成文件/临时文件，再调用同一组 `*_stream` 函数；
-- `std::string` 按字节处理，可包含 NUL；
-- 额外提供 `const unsigned char * + size` 重载；
+- 内存 API 支持 `std::string`、`std::vector<unsigned char>`、`const unsigned char * + size`；
+- `std::string` 按 `data()+size()` 处理，二进制安全（可含 NUL）；
 - `extract_buffer` 同时支持 v2 与旧 v1 归档；
 - 失败时输出参数保持不变（内部先写临时 vector）。
+
+### basic::ByteBuffer 适配（可选）
+
+`inc/huffman_byte_buffer.h` 提供 inline 重载：
+
+```cpp
+huffman::compress_buffer(basic::ByteBuffer &input, basic::ByteBuffer &archive, type);
+huffman::extract_buffer(basic::ByteBuffer &archive, basic::ByteBuffer &output);
+```
+
+- 使用 `data_size()` + `read_only()` 复制，避免 `ByteBuffer::str()` 在 NUL 处截断；
+- 需要安装 pm 包 `basic`，核心库/头文件本身不依赖 basic；
+- ByteBuffer 是 1GB 上限的环形缓冲。
 
 ## 5. v2 关键参数
 

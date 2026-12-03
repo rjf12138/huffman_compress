@@ -54,7 +54,7 @@ pm run huffman_compress -- -e input.rjf    # 还原 input.txt
 ### 方式一：本地打包 + pm 安装
 
 ```bash
-cd pack && ./pack.sh          # 发布到 ~/.project_manager/repo/huffman_compress-0.3.0.pm
+cd pack && ./pack.sh          # 发布到 ~/.project_manager/repo/huffman_compress-0.4.0.pm
 pm init MyApp .
 pm pkg install huffman_compress -p MyApp
 ```
@@ -92,11 +92,41 @@ if (st == huffman::Status::Ok)
     st = huffman::extract_buffer(archive, restored);
 ```
 
-- `std::string` 按字节处理，可包含 NUL/二进制；
+- `std::string` **是二进制安全的**：按 `data()+size()` 处理，可包含 NUL；
+- 推荐显式使用 `std::vector<unsigned char>` 重载：
+
+```cpp
+std::vector<unsigned char> raw(input.begin(), input.end());
+std::vector<unsigned char> archive, restored;
+huffman::compress_buffer(raw, archive, "bin");
+huffman::extract_buffer(archive, restored);
+```
+
 - 也有 `const unsigned char* + size` 重载；
 - 内存归档与文件 API 完全互通；
 - `extract_buffer` 同时支持 v2 与旧 v1 归档；
 - 失败时输出参数保持不变。
+
+### 可选：basic::ByteBuffer 适配
+
+如果项目已经在使用 pm 包 `basic` 的 `basic::ByteBuffer`，可额外包含适配头：
+
+```bash
+pm pkg install basic -p MyApp
+```
+
+```cpp
+#include <huffman_compress/huffman_byte_buffer.h>
+
+basic::ByteBuffer raw, archive, restored;
+raw.write_bytes(input.data(), static_cast<ssize_t>(input.size()));
+huffman::compress_buffer(raw, archive, "txt");
+huffman::extract_buffer(archive, restored);
+```
+
+- 适配层使用 `data_size()` + `read_only()` 按字节复制，二进制安全；
+- **不要用 `ByteBuffer::str()` 取二进制**：它按 C 字符串构造，遇到 NUL 会截断；
+- ByteBuffer 是 1GB 上限的环形缓冲；核心库不依赖 basic，只有使用该适配头时才需要安装 basic。
 
 ### 方式二：直接链接本项目的静态库
 
@@ -110,8 +140,8 @@ g++ -std=c++14 -Iinc main.cc -Loutput/debug/lib -lhuffman_compressd
 |---|---|
 | `compress_file(input, output)` | 压缩文件；先写临时文件，成功后原子替换输出 |
 | `extract_file(archive, output)` | 解压到指定路径；失败时原输出文件保持不变 |
-| `compress_buffer(input, archive, type)` | 内存压缩；`type` 可选（≤20B） |
-| `extract_buffer(archive, output)` | 内存解压；支持 v1/v2 |
+| `compress_buffer(input, archive, type)` | 内存压缩；支持 `std::string` / `std::vector<unsigned char>` / 指针；`type` 可选（≤20B） |
+| `extract_buffer(archive, output)` | 内存解压；支持 v1/v2；同上三种输入输出类型 |
 | `inspect_archive(archive, info)` | 只读归档头；返回类型、格式版本、原始大小等 |
 | `make_archive_path(input)` | 由原文件名推导 `.rjf` 文件名 |
 | `make_extract_path(archive, type)` | 由归档名和类型推导解压文件名 |
@@ -126,7 +156,7 @@ g++ -std=c++14 -Iinc main.cc -Loutput/debug/lib -lhuffman_compressd
 | 文档 | 内容 |
 |---|---|
 | [doc/format-v2.md](doc/format-v2.md) | v2 二进制格式：文件头、块模式、码长表、LZ77、CRC |
-| [doc/implementation.md](doc/implementation.md) | 代码模块、压缩/解压调用链、v1 兼容与调参 |
+| [doc/implementation.md](doc/implementation.md) | 代码模块、压缩/解压调用链、内存 API、v1 兼容与调参 |
 
 ## 归档格式（v2）
 

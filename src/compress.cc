@@ -94,4 +94,17 @@ Status compress_buffer(const std::string &input, std::string &archive,
                            input.size(), archive, file_type);
 }
 
+Status compress_buffer(const std::vector<unsigned char> &input,
+                       std::vector<unsigned char> &archive,
+                       const std::string &file_type)
+{
+    std::string archive_bytes;
+    Status status = compress_buffer(input.empty() ? nullptr : input.data(),
+                                    input.size(), archive_bytes, file_type);
+    if (status != Status::Ok)
+        return status;
+    archive.assign(archive_bytes.begin(), archive_bytes.end());
+    return Status::Ok;
+}
+
 } // namespace huffman

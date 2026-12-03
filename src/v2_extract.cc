@@ -454,4 +454,16 @@ Status extract_buffer(const std::string &archive, std::string &output)
                           archive.size(), output);
 }
 
+Status extract_buffer(const std::vector<unsigned char> &archive,
+                      std::vector<unsigned char> &output)
+{
+    std::string decoded;
+    Status status = extract_buffer(archive.empty() ? nullptr : archive.data(),
+                                   archive.size(), decoded);
+    if (status != Status::Ok)
+        return status;
+    output.assign(decoded.begin(), decoded.end());
+    return Status::Ok;
+}
+
 } // namespace huffman
