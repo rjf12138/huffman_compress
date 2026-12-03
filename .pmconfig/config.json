@@ -1,0 +1,72 @@
+{
+  "name": "huffman_compress",
+  "version": "0.1.0",
+  "path": "/home/ruanjian/workspace/project/huffman_compress",
+  "uuid": "9649817b-6ddc-429b-a1aa-027cada1e64d",
+  "build_system": "cmake",
+  "cmake_minimum_version": "3.10",
+  "language": "CXX",
+  "cxx_standard": 14,
+  "source_dirs": [
+    "src"
+  ],
+  "include_dirs": [
+    "inc"
+  ],
+  "extern_inc_dir": "extern_inc",
+  "lib_dir": "lib",
+  "output_dir": "output",
+  "main_file": "main.cc",
+  "run_args": "-h",
+  "build_mode": "debug",
+  "generate_type": "static_lib",
+  "dependencies": [
+    {
+      "name": "gtest",
+      "version": "1.14.0",
+      "lib_type": "static"
+    }
+  ],
+  "deps": {
+    "libs": [
+      "gtest"
+    ],
+    "lib_dirs": [],
+    "inc_dirs": [],
+    "src_dirs": []
+  },
+  "build_options": {
+    "debug": {
+      "defines": [
+        "DEBUG"
+      ],
+      "optimization": "-O0 -Wall"
+    },
+    "release": {
+      "defines": [
+        "NDEBUG"
+      ],
+      "optimization": "-O2 -Wall"
+    }
+  },
+  "targets": [
+    {
+      "name": "huffman_compress",
+      "type": "static_lib"
+    },
+    {
+      "name": "huffman_compress_cli",
+      "type": "executable",
+      "source_files": [
+        "main/main.cc"
+      ]
+    },
+    {
+      "name": "huffman_test",
+      "type": "executable",
+      "source_files": [
+        "main/huffman_test.cc"
+      ]
+    }
+  ]
+}

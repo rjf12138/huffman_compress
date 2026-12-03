@@ -1,0 +1,11 @@
+{
+  "name": "huffman_compress",
+  "version": "0.1.0",
+  "description": "C++ Huffman compression library with a self-contained .rjf archive format",
+  "author": "ruanjian",
+  "lib_type": "static",
+  "link_libs": [
+    "huffman_compress"
+  ],
+  "deps": []
+}

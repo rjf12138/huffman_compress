@@ -1,27 +1,27 @@
 #ifndef COMPRESS_H
 #define COMPRESS_H
 
-#include"encode.h"
-#include"rwfile.h"
+#include <string>
+
+#include "encode.h"
+#include "huffman.h"
+#include "rwfile.h"
+
 /*
-*压缩文件格式
-*|文件类型长度|文件类型|文件编码|原文件压缩后数据|
-*/
-class Compress{
-	public:
-		Compress(Encode &codepara,RWFile &rwfpara)
-			:code(codepara),rwf(rwfpara){
-			memset(filename,'\0',256);	//文件名清零
-			memset(filetype,'\0',20);	//文件类型清零
-		}
-		void compress_file_name(const char *file);//根据输入文件名构造压缩文件名
-		void compress();//压缩文件
+ * 压缩文件格式（与旧版保持兼容）：
+ * | 1B 类型长度 | 类型字符串 | 1024B 编码表（256 x int32 小端） | 位流 | 1B 尾部标记 |
+ */
+class Compress {
+public:
+    Compress(Encode &codepara, RWFile &rwfpara, const std::string &file_type);
 
-		char filename[256];
-		char filetype[20];
-		Encode &code;
-		RWFile &rwf;
+    // rwf 需已打开输入文件；本函数负责打开 output_path 并写入完整归档。
+    huffman::Status compress(const std::string &output_path);
+
+private:
+    Encode &code;
+    RWFile &rwf;
+    std::string filetype;
 };
+
 #endif
-
-

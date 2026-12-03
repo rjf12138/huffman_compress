@@ -1,16 +1,18 @@
 #ifndef HEAD_H
 #define HEAD_H
 
-#include<unistd.h>
-#include<fcntl.h>
-#include<sys/stat.h>
+#include <unistd.h>
+#include <fcntl.h>
+#include <sys/stat.h>
 
-#include<cstring>
-#include<cstdlib>
-#include<cstdio>
+#include <cerrno>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 
-#include<string>
-#include<iostream>
+#include <iostream>
+#include <string>
+#include <vector>
 
 #endif
-
